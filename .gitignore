@@ -15,3 +15,11 @@ graphify-out/
 
 # plugin local cache
 .serena/
+
+# Local agent-tooling surfaces (Claude Code / Codex / OMX) stay local-only.
+# Project rules live in docs/ (README, docs/adr, docs/architecture).
+.claude/
+.codex/
+.agents/
+AGENTS.md
+CLAUDE.md
