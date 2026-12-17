@@ -1,6 +1,58 @@
-# Production-adjacent Agentic RAG for Korean Public RFPs
+# rfp-rag — 한국어 RFP용 Agentic RAG 백엔드
 
-AI Agent Engineer 시니어 포트폴리오 검토용 source-first Agentic RAG
+[![ci](https://github.com/hskim-solv/rfp-rag/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/hskim-solv/rfp-rag/actions/workflows/ci.yml)
+
+**한국 공공 입찰 제안요청서(RFP) 100건의 원본 HWP/PDF를 파싱해, 검색한 근거에 출처를 붙여 답하는 RAG 백엔드입니다.**
+로컬·컨테이너에서 다시 돌릴 수 있는 근거로만 검증하고, 호스팅 서비스 운영이나 실트래픽 SLO는 주장하지 않습니다.
+
+`Python` · `LangGraph` · `Qdrant` · `FastAPI` · `Pydantic` · `pytest`
+
+| 5초 요약 | 내용 |
+|---|---|
+| **무엇을 만드나** | RFP 원문 100건 파싱 → 섹션 인식 청킹 → 벡터·BM25·하이브리드 검색 → 출처 고정(citation-grounded) 답변, 여기에 LangGraph 워크플로와 FastAPI 서비스 표면 |
+| **어떻게 검증하나** | 자격증명 없이 도는 회귀 테스트 + 산출물 게이트(`gate_status`, `portfolio_check`)가 서로 어긋나면 실패하도록 묶어 둠 |
+| **이번에 다시 돌린 결과** | `pytest -m "not real"` → **426 passed**, `ruff check`·`ruff format --check` 통과 (2026-12-17, CI와 같은 합성 코퍼스 픽스처에서 실행) |
+| **먼저 볼 문서** | [시스템 구조](docs/architecture/system-architecture.md) · [사례 기록](docs/portfolio/case-study.md) · [설계 결정(ADR) 18건](docs/adr) · [리뷰어 실행 절차](docs/portfolio/demo-runbook.md) |
+
+> 정확도 수치는 저장소에 커밋하지 않는 로컬 산출물(`artifacts/`, `.gitignore` 대상)에서 나옵니다.
+> 그래서 기존 근거 표의 경로는 저장소에 없고, 재현 명령을 돌리면 같은 자리에 생성됩니다.
+> `python3 -m rfp_rag.gate_status`는 산출물이 없으면 설계상 `overall_ok=false`로 닫히고(fail-closed), 산출물을 만든 뒤에만 `true`가 됩니다. 숫자를 인용하기 전에 이 명령을 다시 돌리는 것이 이 저장소의 규칙입니다.
+
+## 구조
+
+```mermaid
+flowchart LR
+  raw["RFP 원문 100건<br/>HWP / PDF"] --> parse["파싱<br/>parse_sources"]
+  registry["CSV 메타데이터<br/>사업명·기관·예산·마감"] --> parse
+  parse --> chunk["섹션 인식 청킹<br/>chunking · section_detector"]
+  chunk --> idx[("Qdrant 인덱스<br/>artifacts/index")]
+  idx --> ret["검색<br/>vector · BM25 · hybrid RRF"]
+  ret --> rag["출처 고정 답변<br/>rag_chain"]
+  ret --> agent["LangGraph 워크플로<br/>route · retrieve · grade<br/>rewrite · verify · HITL"]
+  rag --> svc["FastAPI 서비스<br/>/v1/answer · /v1/answer/stream"]
+  agent --> svc
+  rag --> gate["평가·게이트<br/>evaluate · gate_status"]
+  agent --> gate
+  gate --> artifacts[("근거 산출물<br/>artifacts/*")]
+```
+
+## 5분 재현 (자격증명 없이)
+
+```bash
+uv sync --frozen --group dev
+uv run python scripts/make_ci_fixture.py      # CI와 같은 합성 RFP 코퍼스 100건 → data/
+uv run python -m pytest -m "not real" -q      # 회귀 테스트 (2026-12-17: 426 passed)
+```
+
+원본 RFP 코퍼스(`data/files`)가 있는 환경에서는 `make_ci_fixture.py`를 건너뛰고 실제 문서로 같은 명령을 돌립니다. `data/` 없이 테스트를 돌리면 코퍼스를 읽는 15개가 실패합니다(CI도 픽스처를 먼저 만들고 테스트합니다).
+
+파싱→검색→평가 산출물까지 직접 만들어 보려면 [리뷰어 실행 절차](docs/portfolio/demo-runbook.md) 순서를 따릅니다. 산출물이 없을 때 `gate_status`·`top_tier_demo`는 `false`로 끝나는 것이 정상입니다(fail-closed).
+
+---
+
+## 설명 (기존 문서)
+
+AI Agent Engineer 포트폴리오 검토용 source-first Agentic RAG
 backend입니다. 입찰 RFP 100건의 원본 HWP/PDF를 파싱해 RAG 본문 source of
 truth로 쓰고, CSV는 사업명, 발주기관, 예산, 마감일, 파일명 metadata
 registry로만 사용합니다. 이 레포의 주장은 public hosted service가 아니라
@@ -58,7 +110,9 @@ Explicit limitations:
 ## Gate Semantics
 
 Offline lane (`--provider offline`) is a credential-free regression/scaffold
-gate. Semantic quality is claimed only through parsed-source real artifacts and
+gate: it runs on contract `rfp-rag-offline-v4` and does not claim semantic quality,
+only plumbing and regression safety. Semantic quality is claimed only through
+parsed-source real artifacts and
 Stage 2 frozen-evidence artifacts. Portfolio readiness is gate-based, not a single
 aggregate score: the repo is ready only when `gate_status`, `portfolio_check`,
 and credential-free tests all agree with the generated evidence.
