@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 
-STAGE3_CONTRACT_VERSION = "rfp-rag-stage3-holdout-v1"
+STAGE3_CONTRACT_VERSION = "rfp-rag-stage3-holdout-v2"
 
 THRESHOLDS = {
     "document_count": 20,
@@ -198,18 +198,26 @@ def finalize_stage3_holdout(
         "citation_validity": raw_metrics.get("citation_validity", 0.0),
         "faithfulness": raw_metrics.get("faithfulness", 0.0),
         "answer_relevancy": raw_metrics.get("answer_relevancy", 0.0),
+        # 키가 없거나 None이면 미측정으로 둔다(기본값으로 통과·실패를 꾸미지 않는다).
         "unsupported_visual_claim_rate": raw_metrics.get(
-            "unsupported_visual_claim_rate", 1.0
+            "unsupported_visual_claim_rate"
         ),
-        "abstention_precision": raw_metrics.get("abstention_precision", 0.0),
+        "abstention_precision": raw_metrics.get("abstention_precision"),
+        "abstention_recall": raw_metrics.get("abstention_recall"),
+        "visual_case_count": audit["counts_by_slice"].get("visual_table", 0),
     }
     failed = list(audit["failed"])
     if not raw:
         failed.append("stage3_real_metrics_missing")
     elif raw.get("eval_set_hash") != audit["eval_set_hash"]:
         failed.append("eval_set_hash_mismatch")
+    if metrics["visual_case_count"] < 1:
+        failed.append("visual_cases_missing")
     for key, threshold in THRESHOLDS.items():
         value = metrics[key]
+        if value is None:
+            failed.append(f"{key}_unmeasured")
+            continue
         if key == "unsupported_visual_claim_rate":
             if value > threshold:
                 failed.append(key)

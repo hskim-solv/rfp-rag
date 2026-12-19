@@ -114,7 +114,7 @@ def _judge_model_name(lane: str) -> str:
     return os.environ.get("RFP_JUDGE_MODEL", DEFAULT_JUDGE_MODEL)
 
 
-def _unsupported_visual_claim_rate(predictions: list[dict[str, Any]]) -> float:
+def _unsupported_visual_claim_rate(predictions: list[dict[str, Any]]) -> float | None:
     visual_predictions = [
         pred
         for pred in predictions
@@ -122,7 +122,8 @@ def _unsupported_visual_claim_rate(predictions: list[dict[str, Any]]) -> float:
         and pred.get("expected_visual_record_ids")
     ]
     if not visual_predictions:
-        return 0.0
+        # 시각 문항이 0건이면 "근거 없는 시각 주장 0%"가 아니라 미측정이다.
+        return None
     unsupported = 0
     for pred in visual_predictions:
         expected = {str(item) for item in pred.get("expected_visual_record_ids") or []}
@@ -137,18 +138,47 @@ def _unsupported_visual_claim_rate(predictions: list[dict[str, Any]]) -> float:
     return unsupported / len(visual_predictions)
 
 
-def _abstention_precision(predictions: list[dict[str, Any]]) -> float:
-    abstentions = [
-        pred for pred in predictions if pred.get("query_type") == "abstention"
-    ]
-    if not abstentions:
-        return 0.0
-    passed = sum(
-        1
-        for pred in abstentions
-        if (pred.get("pass_fail") or {}).get("abstention_pass") == 1.0
+def _is_predicted_abstention(pred: dict[str, Any]) -> bool:
+    """모델이 실제로 보류했는지: 정답 라벨이 아니라 응답만 본다."""
+    return "insufficient_context" in (pred.get("warnings") or []) or (
+        "없는 정보" in str(pred.get("answer") or "")
     )
-    return passed / len(abstentions)
+
+
+def _abstention_metrics(predictions: list[dict[str, Any]]) -> dict[str, Any]:
+    """보류 정밀도·재현율을 분리한다. 분모가 0이면 None(미측정)으로 남긴다.
+
+    - 정밀도 = 올바른 보류 / 모델이 보류한 전체 문항
+    - 재현율 = 올바른 보류 / 보류가 정답인 문항
+    """
+    gold = [p for p in predictions if p.get("query_type") == "abstention"]
+    predicted = [p for p in predictions if _is_predicted_abstention(p)]
+    true_positive = sum(
+        1
+        for p in gold
+        if (p.get("pass_fail") or {}).get("abstention_pass") == 1.0
+        and _is_predicted_abstention(p)
+    )
+    return {
+        "abstention_precision": true_positive / len(predicted) if predicted else None,
+        "abstention_recall": true_positive / len(gold) if gold else None,
+        "abstention_predicted_count": len(predicted),
+        "abstention_gold_count": len(gold),
+        "abstention_true_positive_count": true_positive,
+    }
+
+
+def _abstention_precision(predictions: list[dict[str, Any]]) -> float | None:
+    return _abstention_metrics(predictions)["abstention_precision"]
+
+
+def _visual_case_count(predictions: list[dict[str, Any]]) -> int:
+    return sum(
+        1
+        for pred in predictions
+        if pred.get("query_type") == "visual_table"
+        and pred.get("expected_visual_record_ids")
+    )
 
 
 def _query_set_counts(cases: list[dict[str, Any]]) -> dict[str, int]:
@@ -239,9 +269,8 @@ def evaluate_stage3_cases(
                     reranker=reranker_impl,
                     rerank_candidate_k=rerank_candidate_k,
                     visual_evidence_index=visual_evidence_index,
-                    preserve_generator_abstention_sources=bool(
-                        record.get("expected_doc_ids")
-                    ),
+                    # 추론 입력은 정답 라벨(expected_doc_ids)에 의존하면 안 된다.
+                    preserve_generator_abstention_sources=False,
                 ),
                 max_attempts=retry_attempts,
                 base_delay_seconds=retry_base_delay,
@@ -305,7 +334,8 @@ def evaluate_stage3_cases(
     aggregate["unsupported_visual_claim_rate"] = _unsupported_visual_claim_rate(
         predictions
     )
-    aggregate["abstention_precision"] = _abstention_precision(predictions)
+    aggregate["visual_case_count"] = _visual_case_count(predictions)
+    aggregate.update(_abstention_metrics(predictions))
     metrics = {
         "contract_version": STAGE3_CONTRACT_VERSION,
         "provider_lane": lane,

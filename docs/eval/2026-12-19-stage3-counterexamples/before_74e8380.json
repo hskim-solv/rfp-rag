@@ -1,0 +1,44 @@
+{
+  "abstention": {
+    "all_abstain(10/10)": {
+      "abstention_precision": 1.0
+    },
+    "never_abstain(0/10)": {
+      "abstention_precision": 0.0
+    },
+    "exact_abstain(2/10)": {
+      "abstention_precision": 1.0
+    },
+    "no_gold_abstention_cases": {
+      "abstention_precision": 0.0
+    }
+  },
+  "visual": {
+    "zero_visual_predictions_rate": 0.0,
+    "real_holdout_visual_case_count": 0,
+    "real_holdout_query_count": 100
+  },
+  "finalize_gate_real_cases": {
+    "all_abstain_metrics(precision_as_reported)": {
+      "complete": true,
+      "failed": [],
+      "unsupported_visual_claim_rate": 0.0,
+      "abstention_precision": 1.0
+    }
+  },
+  "answer_dependency": {
+    "eval_call_reads_gold_label": true,
+    "runs": {
+      "gold_has_docs": {
+        "preserve_flag_passed": true,
+        "sources_count": 1,
+        "citation_validity_on_false_abstention": 1.0
+      },
+      "gold_no_docs": {
+        "preserve_flag_passed": false,
+        "sources_count": 0,
+        "citation_validity_on_false_abstention": 0.0
+      }
+    }
+  }
+}

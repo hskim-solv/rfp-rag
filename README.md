@@ -248,7 +248,9 @@ They reuse local evidence and do not call external telemetry or model providers.
 `stage3_holdout` is fail-closed unless an independent cases file, matching
 `eval_set_hash`, and real metrics artifact exist.
 
-Current Stage 3 real holdout evidence:
+Current Stage 3 real holdout evidence (recorded under contract
+`rfp-rag-stage3-holdout-v1`, i.e. the previous scoring; not yet re-measured
+under v2):
 
 - `stage3_holdout_quality_complete=true`;
 - `eval_set_hash=ae37981b905142a5a71f4d455015ee565d705b41f21580d33eacac95ccfe7a4f`;
@@ -256,6 +258,16 @@ Current Stage 3 real holdout evidence:
 - `recall@5=1.0`, `mrr=1.0`, `citation_validity=1.0`;
 - `faithfulness=0.9887`, `answer_relevancy=0.8797`;
 - `unsupported_visual_claim_rate=0.0`, `abstention_precision=1.0`.
+
+> **v1 scoring caveat (2026-12-19).** Under v1, `abstention_precision` only
+> used abstention-labelled questions as the denominator (an always-abstain
+> model scored 1.0), `unsupported_visual_claim_rate` returned 0.0 when the set
+> had zero visual questions (this holdout has 0 of 100), and the eval call
+> read `expected_doc_ids` to decide whether an abstention kept its sources.
+> Contract v2 fixes all three; under v2 this holdout fails the gate with
+> `visual_cases_missing` until visual questions are added. The v2 re-run needs
+> paid API calls and has not been done. See
+> `docs/eval/2026-12-19-stage3-counterexamples/README.md`.
 
 Stage 3 cost-bearing execution is listed in the paid/API plan:
 

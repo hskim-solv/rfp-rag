@@ -27,7 +27,13 @@ def _cases(doc_count: int = 20, query_count: int = 100) -> list[dict]:
             {
                 "id": f"stage3-{i:03d}",
                 "query": f"독립 평가 질문 {i}",
-                "query_type": "text" if i % 5 else "abstention",
+                "query_type": (
+                    "abstention"
+                    if i % 5 == 0
+                    else "visual_table"
+                    if i % 5 == 1
+                    else "text"
+                ),
                 "expected_doc_ids": [doc_id],
                 "label_source": "manual_blind_label",
                 "provenance": {
@@ -97,7 +103,7 @@ def test_finalize_stage3_holdout_accepts_complete_raw_metrics(tmp_path: Path) ->
     summary = finalize_stage3_holdout(root=tmp_path)
 
     assert summary["stage3_holdout_quality_complete"] is True
-    assert summary["contract_version"] == "rfp-rag-stage3-holdout-v1"
+    assert summary["contract_version"] == "rfp-rag-stage3-holdout-v2"
     assert summary["metrics"]["document_count"] == 20
     assert summary["metrics"]["query_count"] == 100
     assert summary["failed"] == []

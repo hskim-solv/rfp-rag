@@ -1032,9 +1032,8 @@ def evaluate_index(
                     reranker=reranker_impl,
                     rerank_candidate_k=rerank_candidate_k,
                     visual_evidence_index=visual_evidence_index,
-                    preserve_generator_abstention_sources=bool(
-                        record.get("expected_doc_ids")
-                    ),
+                    # 추론 입력은 정답 라벨(expected_doc_ids)에 의존하면 안 된다.
+                    preserve_generator_abstention_sources=False,
                 ),
                 max_attempts=retry_attempts,
                 base_delay_seconds=retry_base_delay,

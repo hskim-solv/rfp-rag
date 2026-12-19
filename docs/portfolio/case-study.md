@@ -83,7 +83,9 @@ redaction scans, and explicit non-claims.
 What is proven:
 
 - local/container reviewer demo path;
-- independent Stage 3 holdout quality: `document_count=20`, `query_count=100`,
+- independent Stage 3 holdout quality (contract v1, previous scoring; see the
+  caveat in the README and `docs/eval/2026-12-19-stage3-counterexamples/`):
+  `document_count=20`, `query_count=100`,
   `recall@5=1.0`, `mrr=1.0`, `citation_validity=1.0`,
   `faithfulness=0.9887`, `answer_relevancy=0.8797`,
   `unsupported_visual_claim_rate=0.0`, `abstention_precision=1.0`;
