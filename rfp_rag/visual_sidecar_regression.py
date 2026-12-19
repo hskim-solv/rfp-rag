@@ -189,7 +189,7 @@ def _run_condition(
             retrieval_mode=RETRIEVAL_VECTOR,
             index_dir=index_dir,
             visual_evidence_index=visual_evidence_index,
-            preserve_generator_abstention_sources=bool(query.get("expected_doc_ids")),
+            preserve_generator_abstention_sources=False,  # 정답 라벨과 무관하게 고정
         )
         pass_fail = _score_prediction(query, response, top_k=top_k)
         predictions.append(
