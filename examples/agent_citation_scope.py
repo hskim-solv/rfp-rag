@@ -23,17 +23,18 @@ QUESTION = "A 납품 기한은?"
 
 
 @contextmanager
-def synthetic_agent(tmp_path: Path):
-    chunks = [
-        Chunk(
-            chunk_id=cid,
-            doc_id=f"doc-{cid}",
-            csv_row_id=cid,
-            text=f"{cid} 납품 기한은 {days}일",
-            metadata={"project_name": f"공개 예제 {cid}"},
-        )
-        for cid, days in [("A", 10), ("B", 20)]
-    ]
+def synthetic_agent(tmp_path: Path, *, chunks: list[Chunk] | None = None):
+    if chunks is None:
+        chunks = [
+            Chunk(
+                chunk_id=cid,
+                doc_id=f"doc-{cid}",
+                csv_row_id=cid,
+                text=f"{cid} 납품 기한은 {days}일",
+                metadata={"project_name": f"공개 예제 {cid}"},
+            )
+            for cid, days in [("A", 10), ("B", 20)]
+        ]
     store = build_vector_store(
         chunks, LexicalHashEmbeddings(dim=512), qdrant_path=None, lane="offline"
     )

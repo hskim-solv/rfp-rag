@@ -23,6 +23,7 @@ class AgentState(TypedDict, total=False):
     rewrite_count: int
     regenerated: bool
     verify_ok: bool
+    verify_issue: str | None  # last verification, cleared on successful regeneration
     tool_result: dict[str, Any] | None  # aggregate_metadata 결과
     answer: dict[str, Any] | None  # 기존 응답 JSON 스키마 (+ agent 확장 필드)
     outcome: str  # answered | abstained | rejected

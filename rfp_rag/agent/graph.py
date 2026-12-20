@@ -28,6 +28,7 @@ def initial_state(question: str) -> AgentState:
         "grade": "",
         "regenerated": False,
         "verify_ok": False,
+        "verify_issue": None,
         "tool_result": None,
         "answer": None,
         "outcome": "",

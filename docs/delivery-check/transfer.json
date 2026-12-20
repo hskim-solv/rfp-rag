@@ -1,0 +1,66 @@
+[
+  {
+    "id": "T1",
+    "group": "explicit",
+    "question": "모델 P-72의 납기가 며칠인가요?",
+    "documents": {"r:95": "모델 P-720의 납기는 58일", "r:13": "모델 P-72의 납기는 58일"},
+    "supported": ["P-72는 58일입니다. [r:13]", "r:13"],
+    "unsupported": ["P-72는 58일입니다. [r:95]", "r:95"]
+  },
+  {
+    "id": "T2",
+    "group": "explicit",
+    "question": "품목 003의 납품기한은?",
+    "documents": {"sc_6": "품목 003 납기 : 102일", "sc_2": "품목 3 납기 : 12일"},
+    "supported": ["102일", "sc_6"],
+    "unsupported": ["12일", "sc_6"]
+  },
+  {
+    "id": "T3",
+    "group": "explicit",
+    "question": "현재 제품 RX_42 납품 기한을 알려주세요.",
+    "documents": {"p7": "제품 RX_24 납기는 16일", "p8": "제품 RX_42의 보증 기간은 36일\n제품 RX_42 납기는 16일"},
+    "supported": ["RX_42 납기는 16일 [p8].", "p8"],
+    "unsupported": ["RX_24 납기는 16일 [p8].", "p8"]
+  },
+  {
+    "id": "T4",
+    "group": "explicit",
+    "question": "JA-2 제품의 납품 기한은?",
+    "documents": {"c-11": "JA-2 제품의 납품 기한은 7일입니다.", "c-17": "JA-2 제품의 검사 기간은 7일입니다."},
+    "supported": ["JA-2 제품의 납품 기한은 7일입니다. [c-11]", "c-11"],
+    "unsupported": ["7일 [c-17]", "c-17"]
+  },
+  {
+    "id": "T5",
+    "group": "open",
+    "question": "제품 소나무의 납기는?",
+    "documents": {"u3": "제품 소나무의 납기는 8일", "u4": "제품 느티의 납기는 6일"},
+    "supported": ["소나무는 8일입니다. [u3]", "u3"],
+    "unsupported": ["소나무는 6일입니다. [u3]", "u3"]
+  },
+  {
+    "id": "T6",
+    "group": "open",
+    "question": "제품 KT-6의 납기는?",
+    "documents": {"vx6": "제품 KT-6의 납기는 10일", "vx3": "제품 KT-3의 납기는 5일"},
+    "supported": ["열흘입니다. [vx6]", "vx6"],
+    "unsupported": ["닷새입니다. [vx6]", "vx6"]
+  },
+  {
+    "id": "T7",
+    "group": "open",
+    "question": "품목 Q-1은 발주 후 며칠 내에 납품하나요?",
+    "documents": {"g1": "품목 Q-1은 발주 후 25일 이내 납품", "g2": "품목 Q-2는 발주 후 31일 이내 납품"},
+    "supported": ["발주 후 25일 이내에 납품합니다. [g1]", "g1"],
+    "unsupported": ["발주 후 31일 이내에 납품합니다. [g1]", "g1"]
+  },
+  {
+    "id": "T8",
+    "group": "open",
+    "question": "제품 M19의 납기를 알려주세요.",
+    "documents": {"m-a": "제품 M19의 납기는 4영업일", "m-b": "제품 M20의 납기는 4일"},
+    "supported": ["4영업일입니다. [m-a]", "m-a"],
+    "unsupported": ["4일입니다. [m-a]", "m-a"]
+  }
+]

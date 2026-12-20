@@ -7,6 +7,12 @@
 
 `Python` · `LangGraph` · `Qdrant` · `FastAPI` · `Pydantic` · `pytest`
 
+### 납기가 같은 두 제품의 출처 검증
+
+두 제품이 모두 13일이면, 숫자가 맞아도 다른 제품의 자료를 인용할 수 있다. 이 브랜치는 답변을 보고서로 넘기기 전에 질문·제품·수치·일수 단위·인용 본문을 대조한다.
+고정 후 새 합성 문서에서 명시형 오답은 0/6 통과, 정답은 0/6 보류였다. 자유 표현에서는 오답 2/4 통과와 정답 2/4 보류가 남았다.
+`uv run --frozen python -m examples.delivery_transfer --summary` · [원문과 실패 사례](docs/delivery-check/case.md) · [검색 누락 실험](docs/delivery-trace.md)
+
 | 5초 요약 | 내용 |
 |---|---|
 | **무엇을 만드나** | RFP 원문 100건 파싱 → 섹션 인식 청킹 → 벡터·BM25·하이브리드 검색 → 출처 고정(citation-grounded) 답변, 여기에 LangGraph 워크플로와 FastAPI 서비스 표면 |

@@ -19,6 +19,7 @@ from ..providers import (
 from ..rag_chain import DEFAULT_MIN_SCORE, _source_from_result, abstention_response
 from ..vector_index import search
 from .brains import QueryRewriter, Router
+from .delivery import delivery_issue
 from .state import (
     OUTCOME_ABSTAINED,
     OUTCOME_ANSWERED,
@@ -146,23 +147,35 @@ class AgentRuntime:
     def verify_node(self, state: AgentState) -> dict[str, Any]:
         answer = state.get("answer")
         if answer is None:
-            return {"verify_ok": False}
+            return {"verify_ok": False, "verify_issue": "no_answer"}
         if state["route"] == "metadata_query":
             # 결정론 조립 경로 — 인용 검증은 rag 경로 대상
-            return {"verify_ok": "error" not in (state.get("tool_result") or {})}
+            return {
+                "verify_ok": "error" not in (state.get("tool_result") or {}),
+                "verify_issue": None,
+            }
         # Recheck against the retrieval node, independently of answer metadata.
         retrieved = {r["chunk_id"] for r in state.get("results", [])}
         cited = set(answer.get("cited_chunk_ids", []))
         sources = {s["chunk_id"] for s in answer["sources"]}
         text = answer["answer"].strip()
         inline = set(_inline_ids(text))
-        return {
-            "verify_ok": bool(text)
-            and bool(cited)
+        if not (
+            text
+            and cited
             and cited == sources
             and cited <= retrieved
             and inline <= cited
-        }
+        ):
+            return {"verify_ok": False, "verify_issue": "invalid_citation"}
+        issue = delivery_issue(
+            state["original_question"],
+            text,
+            cited,
+            state["results"],
+            template=isinstance(self.generator, TemplateAnswerGenerator),
+        )
+        return {"verify_ok": issue is None, "verify_issue": issue}
 
     def verify_branch(self, state: AgentState) -> str:
         if state.get("answer") is None:
