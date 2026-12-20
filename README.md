@@ -7,6 +7,12 @@
 
 `Python` · `LangGraph` · `Qdrant` · `FastAPI` · `Pydantic` · `pytest`
 
+### 권한 회수와 수집 중단을 검증하는 오프라인 서비스 실험
+
+[세션 중 읽기 권한을 회수하는 검사](docs/service-recovery.md)는 캐시와 스트림 등 10개 상황에서 제한된 본문 노출이 없었고, 허용 문서 4개 경로는 유지됐다.
+합성 공고의 금액 대조와 개정본 저장 중단도 재현한다. 실제 인증과 운영 부하, 사용자 데이터는 사용하지 않는다.
+`uv run --frozen python -m pytest -q tests/test_session_revocation.py tests/test_budget_evidence.py tests/test_revision_store.py`
+
 | 5초 요약 | 내용 |
 |---|---|
 | **무엇을 만드나** | RFP 원문 100건 파싱 → 섹션 인식 청킹 → 벡터·BM25·하이브리드 검색 → 출처 고정(citation-grounded) 답변, 여기에 LangGraph 워크플로와 FastAPI 서비스 표면 |

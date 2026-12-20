@@ -1,0 +1,14 @@
+{
+ "lake":["supported",512000],
+ "hill":["conflict",null],
+ "field":["conflict",null],
+ "rain":["missing",null],
+ "wind":["unresolved",null],
+ "snow":["supported",610000],
+ "bay":["supported",900000],
+ "tower":["conflict",null],
+ "gate":["unresolved",null],
+ "fork":["conflict",null],
+ "dune":["unresolved",null],
+ "orchard":["supported",1000000]
+}
