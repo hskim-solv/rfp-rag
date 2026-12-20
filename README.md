@@ -13,6 +13,9 @@
 합성 공고의 금액 대조와 개정본 저장 중단도 재현한다. 실제 인증과 운영 부하, 사용자 데이터는 사용하지 않는다.
 `uv run --frozen python -m pytest -q tests/test_session_revocation.py tests/test_budget_evidence.py tests/test_revision_store.py`
 
+[Node.js에서 예산 응답 확인](docs/budget-http.md) · 같은 금액을 읽는지, 근거가 충돌하면 답을 보류하는지, 큰 정수가 언제 달라지는지 확인한다.
+`uv run --frozen python -m scripts.budget_http_check`
+
 | 5초 요약 | 내용 |
 |---|---|
 | **무엇을 만드나** | RFP 원문 100건 파싱 → 섹션 인식 청킹 → 벡터·BM25·하이브리드 검색 → 출처 고정(citation-grounded) 답변, 여기에 LangGraph 워크플로와 FastAPI 서비스 표면 |
