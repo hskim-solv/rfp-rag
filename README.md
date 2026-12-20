@@ -7,6 +7,12 @@
 
 `Python` · `LangGraph` · `Qdrant` · `FastAPI` · `Pydantic` · `pytest`
 
+### 한글 제품명과 납기 표에서의 오답·보류
+
+[한글 문장과 표를 검증하는 선택 경로](docs/delivery-forms/review.md)는 두 문서를 모두 검색한 합성 24쌍에서 정답을 유지하고 오답을 차단했다. 별도 탐색 8쌍에서는 오답 2건을 통과시키고 정답 3건을 보류했다. 아래 첫 실험의 기본 경로는 그대로 유지했다.
+
+`uv run --frozen python -m examples.delivery_forms_review`
+
 ### 납기가 같은 두 제품의 출처 검증
 
 두 제품이 모두 13일이면, 숫자가 맞아도 다른 제품의 자료를 인용할 수 있다. 이 브랜치는 답변을 보고서로 넘기기 전에 질문·제품·수치·일수 단위·인용 본문을 대조한다.
