@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -9,7 +10,12 @@ from langgraph.types import interrupt
 
 from ..corpus import CorpusDocument
 from ..index_store import SearchResult
-from ..providers import AnswerGenerator, chunk_context_block
+from ..providers import (
+    AnswerGenerator,
+    LLMAnswerGenerator,
+    TemplateAnswerGenerator,
+    chunk_context_block,
+)
 from ..rag_chain import DEFAULT_MIN_SCORE, _source_from_result, abstention_response
 from ..vector_index import search
 from .brains import QueryRewriter, Router
@@ -22,6 +28,19 @@ from .state import (
     result_to_dict,
 )
 from .tools import AuditLogger, aggregate_metadata, report_filename, save_report_file
+
+# Explicit bracketed chunk labels, including doc:000:chunk:0. Ordinary
+# Korean section headings in quoted summaries are not citation markers.
+_INLINE_GROUP = re.compile(r"\[([A-Za-z0-9_.:, \t-]+)\]")
+
+
+def _inline_ids(text: str) -> list[str]:
+    return [
+        part
+        for group in _INLINE_GROUP.findall(text)
+        for part in re.split(r"[,\s]+", group.strip())
+        if part
+    ]
 
 
 @dataclass
@@ -102,10 +121,24 @@ class AgentRuntime:
         if state["route"] == "metadata_query":
             return {"answer": self._metadata_answer(state)}
         results = [dict_to_result(d) for d in state.get("results") or []]
-        text = self.generator.generate(state["question"], results)
+        if isinstance(self.generator, LLMAnswerGenerator):
+            # Keep raw IDs paired with this response. The legacy generator's
+            # last_cited_chunk_ids drops unknown IDs and is shared across calls.
+            payload = self.generator.generate_structured(state["question"], results)
+            if payload.insufficient_context:
+                return {"answer": None}
+            text = payload.answer
+            cited_ids = payload.cited_chunk_ids
+        else:
+            text = self.generator.generate(state["question"], results)
+            cited_ids = (
+                [results[0].chunk_id]
+                if isinstance(self.generator, TemplateAnswerGenerator)
+                else _inline_ids(text)
+            )
         if "없는 정보" in text:
             return {"answer": None}
-        return {"answer": self._rag_answer(state, text, results)}
+        return {"answer": self._rag_answer(state, text, results, cited_ids)}
 
     def regenerate_node(self, state: AgentState) -> dict[str, Any]:
         return {"regenerated": True}
@@ -117,9 +150,19 @@ class AgentRuntime:
         if state["route"] == "metadata_query":
             # 결정론 조립 경로 — 인용 검증은 rag 경로 대상
             return {"verify_ok": "error" not in (state.get("tool_result") or {})}
-        cited = {s["chunk_id"] for s in answer["sources"]}
-        retrieved = set(answer["retrieved_chunk_ids"])
-        return {"verify_ok": bool(cited) and cited <= retrieved}
+        # Recheck against the retrieval node, independently of answer metadata.
+        retrieved = {r["chunk_id"] for r in state.get("results", [])}
+        cited = set(answer.get("cited_chunk_ids", []))
+        sources = {s["chunk_id"] for s in answer["sources"]}
+        text = answer["answer"].strip()
+        inline = set(_inline_ids(text))
+        return {
+            "verify_ok": bool(text)
+            and bool(cited)
+            and cited == sources
+            and cited <= retrieved
+            and inline <= cited
+        }
 
     def verify_branch(self, state: AgentState) -> str:
         if state.get("answer") is None:
@@ -192,14 +235,21 @@ class AgentRuntime:
     # --- helpers -----------------------------------------------------------
 
     def _rag_answer(
-        self, state: AgentState, text: str, results: list[SearchResult]
+        self,
+        state: AgentState,
+        text: str,
+        results: list[SearchResult],
+        cited_ids: list[str],
     ) -> dict[str, Any]:
-        top_score = results[0].score
+        requested = set(cited_ids)
+        cited = [r for r in results if r.chunk_id in requested]
+        top_score = cited[0].score if cited else 0.0
         return {
             "query": state["original_question"],
             "answer": text,
-            "sources": [_source_from_result(r) for r in results],
-            "source_texts": [chunk_context_block(r) for r in results],
+            "cited_chunk_ids": list(dict.fromkeys(cited_ids)),
+            "sources": [_source_from_result(r) for r in cited],
+            "source_texts": [chunk_context_block(r) for r in cited],
             "warnings": [],
             "confidence": "high" if top_score >= 2 * self.min_score else "medium",
             "retrieved_doc_ids": [r.doc_id for r in results],

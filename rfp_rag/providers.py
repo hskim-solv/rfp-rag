@@ -3,7 +3,8 @@ from __future__ import annotations
 import hashlib
 import math
 import os
-from typing import Callable, Protocol
+from collections.abc import Callable
+from typing import Protocol
 from urllib.parse import urlparse
 
 from langchain_core.embeddings import Embeddings
@@ -211,8 +212,12 @@ class LLMAnswerGenerator:
         self._invoke = invoke or _default_invoke
         self.last_cited_chunk_ids: list[str] = []
 
+    def generate_structured(self, query: str, results: list[SearchResult]) -> LLMAnswer:
+        """Return this request's original citations, including invalid IDs."""
+        return self._invoke(build_answer_prompt(query, results))
+
     def generate(self, query: str, results: list[SearchResult]) -> str:
-        payload = self._invoke(build_answer_prompt(query, results))
+        payload = self.generate_structured(query, results)
         retrieved_ids = {r.chunk_id for r in results}
         self.last_cited_chunk_ids = [
             cid for cid in payload.cited_chunk_ids if cid in retrieved_ids
